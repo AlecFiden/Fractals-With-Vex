@@ -1,0 +1,75 @@
+//Golden Dragon code for vex
+//Important to note that this setup needs to have a line with 2 points being fed into a forloop with feedback, and a metadata node created. The iterations will be defined on the repeat block of the forloop.
+
+//Define Golden Dragon side lengths
+float symbol = (1 + sqrt(5))/2;
+float r = pow((1/symbol), (1/symbol));
+float rTwo = pow(r,2);
+
+//Define iteration attribute according to a for loop
+int iter = detail('/obj/geo1/metaData3', "iteration", 0);
+
+//Define Triangle Angles
+float angle1 = degrees(acos((1+pow(r,2)-pow(r,4))/(2*r)));
+float angle2 = degrees(acos((1+pow(r,4)-pow(r,2))/(2*pow(r,2))));
+float angle3 = 180 - (angle1+angle2);
+
+//Define array according to numpt of prim
+int pts[] = primpoints(0,0);
+//Create a empty array for the positions vector2
+vector pos[];
+resize(pos, len(pts));
+
+//Forloop appending positions to empty array
+for (int i=0; i<len(pts); i++)
+    pos[i] = point(0,"P",pts[i]);
+    
+//Delete prim and make new one so we don't have overlapping points
+removeprim(0,0,1);
+int newprim = addprim(0,"polyline");
+
+//Start new forloop defined by the length of the position array
+for (int i=0; i<len(pos)-1; i++){
+    
+//Attributes that always offset point calcs by 1
+    vector pos1 = pos[i];
+    vector pos2 = pos[i+1];
+    
+//Iteration query    
+    int side = (i % 2 == 0) ? 1 : -1;
+
+//Define lengths of all sides with proper iteration   
+    float cLength = distance(pos1, pos2); 
+    float aLength = ( (iter+i)%2 == 0 ) ? (cLength*sin(radians(angle1)))/sin(radians(angle3)) : (cLength*sin(radians(angle2)))/sin(radians(angle3)) ;
+    float bLength = ( (iter+i)%2 == 0 ) ? (cLength*sin(radians(angle2)))/sin(radians(angle3)) : (cLength*sin(radians(angle1)))/sin(radians(angle3));
+    
+//Find x and y of new point
+    float x = (pow(bLength,2)+pow(cLength,2)-pow(aLength,2)) ;
+    float x1 = x/(cLength*2);
+    float y1 = sqrt(abs(pow(bLength,2)-pow(x1,2))) ;
+    
+//Define attributes for reorientation
+    vector dir = normalize(pos2 - pos1);
+    vector perp = set(dir.z, 0, -dir.x) * side;
+
+//Final calculation of missing vector2
+    vector pos3 = pos1 + dir * x1 + perp * y1;
+
+//Addpoints and vertex back to prim
+    int ptA = addpoint(0,pos1); 
+    int ptP = addpoint(0,pos3);
+    
+    addvertex(0,newprim,ptA);
+    addvertex(0,newprim,ptP);
+
+//Point check loop
+    if (i == len(pos)-2)
+    {
+        int ptB = addpoint(0,pos2);
+        addvertex(0,newprim,ptB);
+    }
+    
+}
+
+
+
